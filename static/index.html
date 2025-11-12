@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Records Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .upload-section {
+            padding: 30px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            background: #f0f3ff;
+            border-color: #764ba2;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 10px;
+        }
+
+        .upload-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .delete-button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .delete-button:hover {
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .message {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .records-section {
+            padding: 30px;
+        }
+
+        .records-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .records-header h2 {
+            color: #333;
+        }
+
+        .record-count {
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        th {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        tbody tr {
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Event Records Manager</h1>
+            <p>Upload XLS files and manage event records</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area">
+                <h3>📁 Upload XLS/XLSX File</h3>
+                <p style="margin: 15px 0; color: #666;">
+                    File must contain columns: Academic Registration, Name, Event Date, Event Type, Message
+                </p>
+                <input type="file" id="fileInput" class="file-input" accept=".xls,.xlsx">
+                <button class="upload-button" onclick="document.getElementById('fileInput').click()">
+                    Choose File
+                </button>
+                <button class="upload-button" id="uploadBtn" onclick="uploadFile()" disabled>
+                    Upload & Process
+                </button>
+                <button class="upload-button delete-button" onclick="deleteAllRecords()">
+                    Clear All Records
+                </button>
+                <p id="selectedFile" style="margin-top: 15px; color: #667eea; font-weight: bold;"></p>
+            </div>
+            <div id="message" class="message"></div>
+        </div>
+
+        <div class="records-section">
+            <div class="records-header">
+                <h2>Event Records</h2>
+                <span class="record-count" id="recordCount">0 records</span>
+            </div>
+            <div id="recordsContainer">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    Loading records...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File input handler
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('selectedFile').textContent = `Selected: ${file.name}`;
+                document.getElementById('uploadBtn').disabled = false;
+            }
+        });
+
+        // Upload file function
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showMessage('Please select a file', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                document.getElementById('uploadBtn').disabled = true;
+                document.getElementById('uploadBtn').textContent = 'Processing...';
+
+                const response = await fetch('/upload/', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(data.message, 'success');
+                    fileInput.value = '';
+                    document.getElementById('selectedFile').textContent = '';
+                    document.getElementById('uploadBtn').disabled = true;
+                    document.getElementById('uploadBtn').textContent = 'Upload & Process';
+                    loadRecords();
+                } else {
+                    showMessage(data.detail || 'Error uploading file', 'error');
+                    document.getElementById('uploadBtn').disabled = false;
+                    document.getElementById('uploadBtn').textContent = 'Upload & Process';
+                }
+            } catch (error) {
+                showMessage('Network error: ' + error.message, 'error');
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('uploadBtn').textContent = 'Upload & Process';
+            }
+        }
+
+        // Load records function
+        async function loadRecords() {
+            const container = document.getElementById('recordsContainer');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading records...</div>';
+
+            try {
+                const response = await fetch('/records/');
+                const records = await response.json();
+
+                if (records.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <h3>No records yet</h3>
+                            <p>Upload an XLS file to get started</p>
+                        </div>
+                    `;
+                    document.getElementById('recordCount').textContent = '0 records';
+                } else {
+                    let tableHTML = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Academic Registration</th>
+                                    <th>Name</th>
+                                    <th>Event Date</th>
+                                    <th>Event Type</th>
+                                    <th>Message</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+                    records.forEach(record => {
+                        const eventDate = new Date(record.event_date).toLocaleString();
+                        tableHTML += `
+                            <tr>
+                                <td>${record.id}</td>
+                                <td>${record.academic_registration}</td>
+                                <td>${record.name}</td>
+                                <td>${eventDate}</td>
+                                <td>${record.event_type}</td>
+                                <td>${record.message || '-'}</td>
+                            </tr>
+                        `;
+                    });
+
+                    tableHTML += `
+                            </tbody>
+                        </table>
+                    `;
+
+                    container.innerHTML = tableHTML;
+                    document.getElementById('recordCount').textContent = `${records.length} record${records.length !== 1 ? 's' : ''}`;
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="empty-state"><p style="color: #f5576c;">Error loading records: ${error.message}</p></div>`;
+            }
+        }
+
+        // Delete all records function
+        async function deleteAllRecords() {
+            if (!confirm('Are you sure you want to delete all records? This action cannot be undone.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/records/', {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(data.message, 'success');
+                    loadRecords();
+                } else {
+                    showMessage(data.detail || 'Error deleting records', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error: ' + error.message, 'error');
+            }
+        }
+
+        // Show message function
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load records on page load
+        window.onload = loadRecords;
+    </script>
+</body>
+</html>
